@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project DNA — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:       #3AA197;
+    --teal-dim:   #2A7E76;
+    --teal-light: #5BBDB2;
+    --teal-soft:  #E5F3F1;
+    --charcoal:   #404040;
+    --charcoal-2: #4B4B4D;
+    --charcoal-3: #2E2E2E;
+    --ink:        #1A1A1A;
+    --paper:      #FFFFFF;
+    --soft:       #F4F5F6;
+    --soft-2:     #ECEEF1;
+    --line:       #E2E5E9;
+    --muted:      #8A8F96;
+    --muted-2:    #B9BDC4;
+    --amber:      #E6A847;
+    --red:        #D95656;
+    --green:      #3AA197;
+    --shadow-sm:  0 1px 2px rgba(0,0,0,0.05);
+    --shadow:     0 4px 12px rgba(0,0,0,0.06);
+    --shadow-lg:  0 12px 32px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--ink);
+    background: var(--soft);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .serif { font-family: 'Fraunces', Georgia, serif; letter-spacing: -0.01em; }
+  .mono  { font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Top bar ─────────────────────────────────────────── */
+  .topbar {
+    background: var(--charcoal);
+    color: var(--paper);
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 24px;
+    border-bottom: 3px solid var(--teal);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; letter-spacing: 3px; font-size: 13px;
+    flex-shrink: 0;
+  }
+  .logo-square { width: 14px; height: 14px; background: var(--teal); }
+
+  .nav {
+    display: flex; gap: 2px; flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a {
+    color: var(--muted-2);
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .nav a:hover { color: var(--paper); }
+  .nav a.active {
+    color: var(--teal-light);
+    border-bottom-color: var(--teal);
+  }
+
+  .user {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--teal); color: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px;
+  }
+  .user-meta { line-height: 1.2; }
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-role { font-size: 10px; color: var(--muted-2); font-style: italic; }
+
+  .bell {
+    width: 36px; height: 36px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; flex-shrink: 0;
+  }
+  .bell:hover { background: rgba(255,255,255,0.08); }
+  .bell svg { width: 18px; height: 18px; color: var(--muted-2); }
+  .bell::after {
+    content: ''; position: absolute; top: 8px; right: 10px;
+    width: 8px; height: 8px; background: var(--teal);
+    border-radius: 50%; border: 2px solid var(--charcoal);
+  }
+
+  /* ── Page & hero ─────────────────────────────────────── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-hero {
+    background: var(--paper);
+    padding: 28px 36px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .breadcrumb {
+    font-size: 11px; color: var(--muted); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .breadcrumb .sq { width: 8px; height: 8px; background: var(--teal); }
+  .page-title {
+    font-size: 30px; font-weight: 600; letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .page-subtitle {
+    font-size: 14px; color: #555; font-style: italic;
+    font-family: 'Fraunces', serif;
+  }
+  .content { padding: 20px 36px 60px; }
+
+  /* ── Reusable panel ──────────────────────────────────── */
+  .panel {
+    background: var(--paper); border-radius: 6px;
+    padding: 20px; box-shadow: var(--shadow-sm);
+  }
+  .panel-title {
+    font-size: 10px; letter-spacing: 3px; color: var(--muted);
+    font-weight: 700; margin-bottom: 3px;
+  }
+  .panel-subtitle {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    margin-bottom: 16px;
+  }
+
+  /* ═══════ DASHBOARD ═══════ */
+  .dash-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 20px;
+  }
+  .dash-header h1 {
+    font-family: 'Fraunces', serif; font-size: 36px; font-weight: 600;
+    letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .dash-header h1 span { color: var(--teal); font-style: italic; }
+  .dash-header p { color: var(--muted); font-size: 13px; font-style: italic; margin-top: 4px; }
+
+  .big-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin-bottom: 20px;
+  }
+  .big-stat {
+    background: var(--paper); border-radius: 6px; padding: 20px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .big-stat::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--teal);
+  }
+  .big-stat .label {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+    font-weight: 700; margin-bottom: 10px;
+  }
+  .big-stat .value {
+    font-family: 'Fraunces', serif;
+    font-size: 36px; font-weight: 600; line-height: 1;
+  }
+  .big-stat .value.teal { color: var(--teal); }
+  .big-stat .value.warn { color: var(--amber); }
+  .big-stat .sub { font-size: 11px; color: var(--muted); margin-top: 6px; font-style: italic; }
+
+  .dash-grid {
+    display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px;
+    margin-bottom: 14px;
+  }
+  .project-row {
+    display: grid;
+    grid-template-columns: 1.3fr 0.7fr 1fr 0.6fr 0.8fr;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    font-size: 12px;
+    cursor: pointer; transition: background 0.12s;
+  }
+  .project-row:hover { background: var(--soft); padding-left: 4px; padding-right: 4px; }
+  .project-row:last-child { border-bottom: none; }
+  .proj-name { font-weight: 600; font-size: 13px; }
+  .proj-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .status-dot {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600;
+  }
+  .status-dot::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+  }
+  .status-dot.ok::before   { background: var(--teal); }
+  .status-dot.warn::before { background: var(--amber); }
+  .status-dot.bad::before  { background: var(--red); }
+  .status-dot.ok   { color: var(--teal); }
+  .status-dot.warn { color: var(--amber); }
+  .status-dot.bad  { color: var(--red); }
+
+  .mini-bar {
+    height: 6px; background: var(--soft-2); border-radius: 3px; overflow: hidden;
+  }
+  .mini-fill { height: 100%; background: var(--teal); border-radius: 3px; }
+  .mini-fill.warn { background: var(--amber); }
+  .mini-fill.bad  { background: var(--red); }
+
+  .activity-item {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--line); font-size: 12px;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted); min-width: 48px;
+  }
+  .activity-body { flex: 1; }
+  .activity-tag {
+    display: inline-block; padding: 1px 6px; font-size: 9px;
+    letter-spacing: 1px; font-weight: 700; border-radius: 2px;
+    margin-right: 5px; color: var(--paper);
+  }
+  .tag-memory { background: var(--teal); }
+  .tag-brain  { background: var(--amber); }
+  .tag-eyes   { background: var(--red); }
+  .tag-contract { background: var(--charcoal); }
+
+  /* ═══════ MEMORY ═══════ */
+  .memory-grid { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+
+  .filters {
+    background: var(--paper); border-radius: 6px; padding: 16px;
+    box-shadow: var(--shadow-sm); height: fit-content;
+  }
+  .filters h3 {
+    font-size: 10px; letter-spacing: 3px; color: var(--muted);
+    margin-bottom: 14px; font-weight: 700;
+  }
+  .filter-group { margin-bottom: 12px; }
+  .filter-label {
+    font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 500;
+  }
+  .filter-select, .filter-input {
+    width: 100%; padding: 7px 9px;
+    border: 1px solid var(--line); border-radius: 4px;
+    font-size: 12px; font-family: inherit; color: var(--ink);
+    background: var(--paper); cursor: pointer;
+  }
+  .filter-select:focus { outline: none; border-color: var(--teal); }
+
+  .matches-badge {
+    background: var(--teal); color: var(--paper);
+    padding: 9px; text-align: center; border-radius: 4px;
+    margin-top: 14px;
+    font-size: 10px; letter-spacing: 3px; font-weight: 700;
+  }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--paper);
+    border: 2px solid var(--teal);
+    border-radius: 6px; padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .search-bar svg { width: 16px; height: 16px; color: var(--teal); flex-shrink: 0; }
+  .search-bar input {
+    flex: 1; border: none; outline: none;
+    font-size: 13px; font-family: inherit;
+    font-style: italic; color: var(--ink); background: transparent;
+  }
+  .sub-crumb { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .sub-crumb strong { color: var(--teal); font-weight: 600; }
+
+  .result-card {
+    background: var(--paper); border: 1px solid var(--line);
+    border-left: 4px solid var(--teal); border-radius: 4px;
+    padding: 14px 18px; margin-bottom: 9px;
+    display: flex; align-items: flex-start; gap: 16px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .result-card:hover {
+    box-shadow: var(--shadow); transform: translateX(2px);
+  }
+  .result-main { flex: 1; }
+  .result-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .result-meta { font-size: 11px; color: var(--muted); font-style: italic; margin-bottom: 6px; }
+  .result-desc { font-size: 12px; color: #444; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tag {
+    background: var(--soft-2); color: var(--teal-dim);
+    padding: 3px 9px; font-size: 10px; letter-spacing: 1px;
+    font-weight: 600; border-radius: 3px; white-space: nowrap;
+  }
+
+  /* ═══════ LESSONS LEARNED ═══════ */
+  .lessons-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  .lesson-card {
+    background: var(--paper); border-radius: 6px; padding: 18px;
+    box-shadow: var(--shadow-sm); position: relative;
+    border-top: 3px solid var(--teal);
+  }
+  .lesson-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .lesson-project {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+    font-weight: 700;
+  }
+  .lesson-stage {
+    font-size: 10px; background: var(--soft-2); color: var(--teal-dim);
+    padding: 3px 8px; border-radius: 3px; font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .lesson-title {
+    font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600;
+    margin-bottom: 8px; line-height: 1.3;
+  }
+  .lesson-body {
+    font-size: 12px; color: #444; margin-bottom: 12px;
+  }
+  .lesson-outcome {
+    background: var(--teal-soft); padding: 10px 12px; border-radius: 4px;
+    font-size: 12px; line-height: 1.4;
+  }
+  .lesson-outcome strong {
+    display: block; font-size: 10px; letter-spacing: 2px;
+    color: var(--teal-dim); margin-bottom: 4px;
+  }
+  .lesson-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; font-size: 10px; color: var(--muted);
+  }
+  .lesson-submit {
+    background: var(--charcoal); color: var(--paper);
+    padding: 24px; border-radius: 6px; margin-bottom: 16px;
+  }
+  .lesson-submit h3 {
+    font-family: 'Fraunces', serif; font-size: 22px; margin-bottom: 4px;
+  }
+  .lesson-submit p {
+    font-size: 12px; color: var(--muted-2); font-style: italic;
+    margin-bottom: 16px;
+  }
+  .submit-row {
+    display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 10px;
+  }
+  .submit-row select, .submit-row input {
+    padding: 9px 11px; border-radius: 4px; border: 1px solid var(--charcoal-2);
+    background: var(--charcoal-3); color: var(--paper);
+    font-family: inherit; font-size: 12px; font-weight: 500;
+  }
+  .submit-row input::placeholder { color: var(--muted-2); font-style: italic; }
+  .btn {
+    background: var(--teal); color: var(--paper);
+    padding: 9px 18px; border: none; border-radius: 4px;
+    font-family: inherit; font-weight: 700; font-size: 11px;
+    letter-spacing: 2px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--teal-dim); }
+
+  /* ═══════ BRAIN ═══════ */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--paper); padding: 18px; border-radius: 6px;
+    border-top: 3px solid var(--teal); box-shadow: var(--shadow-sm);
+  }
+  .kpi-label {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+    font-weight: 700; margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 32px; font-weight: 700;
+    font-family: 'Fraunces', serif; line-height: 1; margin-bottom: 5px;
+  }
+  .kpi-value.good { color: var(--teal); }
+  .kpi-value.warn { color: var(--amber); }
+  .kpi-value.bad  { color: var(--red); }
+  .kpi-trend { font-size: 11px; color: var(--muted); font-style: italic; }
+
+  .brain-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 20px;
+  }
+  .bar-row {
+    display: grid; grid-template-columns: 110px 1fr 54px;
+    align-items: center; gap: 12px; padding: 7px 0; font-size: 12px;
+  }
+  .bar-label { color: var(--ink); font-weight: 500; }
+  .bar-track { height: 10px; background: var(--soft); border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--teal); border-radius: 5px; transition: width 0.6s; }
+  .bar-fill.warn { background: var(--amber); }
+  .bar-fill.bad  { background: var(--red); }
+  .bar-val {
+    text-align: right; font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--muted);
+  }
+
+  .risk-item {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .risk-item:last-child { border-bottom: none; }
+  .risk-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-top: 5px; flex-shrink: 0;
+  }
+  .risk-dot.high { background: var(--red); }
+  .risk-dot.med  { background: var(--amber); }
+  .risk-dot.low  { background: var(--teal); }
+  .risk-main { flex: 1; }
+  .risk-title { font-size: 12px; font-weight: 600; }
+  .risk-desc  { font-size: 11px; color: var(--muted); margin-top: 2px; font-style: italic; }
+  .risk-prob { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+  .risk-prob.high { color: var(--red); }
+  .risk-prob.med  { color: var(--amber); }
+  .risk-prob.low  { color: var(--teal); }
+
+  .scenario {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+    margin-top: 12px;
+  }
+  .scenario-card {
+    padding: 14px; border: 1px solid var(--line); border-radius: 4px;
+    text-align: center; cursor: pointer; transition: all 0.15s;
+  }
+  .scenario-card:hover, .scenario-card.selected {
+    border-color: var(--teal); background: var(--teal-soft);
+  }
+  .scenario-label {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+    font-weight: 700; margin-bottom: 6px;
+  }
+  .scenario-val { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; }
+  .scenario-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* ═══════ EYES ═══════ */
+  .eyes-grid {
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px;
+  }
+  .site-view {
+    background: var(--charcoal); color: var(--paper);
+    border-radius: 6px; overflow: hidden; min-height: 380px;
+    position: relative;
+  }
+  .site-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px;
+    background: var(--charcoal-3);
+    border-bottom: 1px solid var(--charcoal-2);
+  }
+  .live-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--red); margin-right: 6px;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(217,86,86,0.6); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 8px rgba(217,86,86,0); }
+  }
+  .site-map {
+    position: relative; height: 320px;
+    background: linear-gradient(135deg, #2E2E2E 0%, #3A3A3A 50%, #2E2E2E 100%);
+    overflow: hidden;
+  }
+  .site-grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(91,189,178,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,189,178,0.08) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+  .building-shape {
+    position: absolute; background: rgba(91,189,178,0.15);
+    border: 1px solid var(--teal);
+  }
+  .zone-marker {
+    position: absolute; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700;
+    color: var(--paper); border-radius: 4px;
+    padding: 3px 8px; cursor: pointer;
+  }
+  .zone-marker.ok    { background: var(--teal); }
+  .zone-marker.alert { background: var(--red); }
+  .zone-marker.warn  { background: var(--amber); }
+
+  .drone-path { stroke: var(--teal-light); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; opacity: 0.6; }
+  .drone-icon {
+    position: absolute; width: 20px; height: 20px;
+    background: var(--paper); border: 2px solid var(--teal);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    animation: droneFly 8s linear infinite;
+  }
+  @keyframes droneFly {
+    0%   { top: 40px;  left: 40px; }
+    25%  { top: 40px;  left: calc(100% - 60px); }
+    50%  { top: 200px; left: calc(100% - 60px); }
+    75%  { top: 200px; left: 40px; }
+    100% { top: 40px;  left: 40px; }
+  }
+  .drone-icon::after { content: ''; width: 4px; height: 4px; background: var(--teal); border-radius: 50%; }
+
+  .alert-feed {
+    background: var(--paper); border-radius: 6px; padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .alert-item {
+    display: flex; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted); min-width: 46px;
+  }
+  .alert-body { flex: 1; }
+  .alert-title { font-size: 12px; font-weight: 600; }
+  .alert-tag {
+    display: inline-block; padding: 2px 6px; font-size: 9px;
+    font-weight: 700; letter-spacing: 1px; border-radius: 2px;
+    margin-right: 5px; vertical-align: middle;
+  }
+  .alert-tag.hse  { background: var(--red);   color: var(--paper); }
+  .alert-tag.qc   { background: var(--amber); color: var(--paper); }
+  .alert-tag.prog { background: var(--teal);  color: var(--paper); }
+  .alert-desc { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 2px; }
+
+  .feeds {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin-top: 14px;
+  }
+  .feed {
+    aspect-ratio: 4/3;
+    background: linear-gradient(135deg, #333 0%, #1a1a1a 100%);
+    border-radius: 4px; position: relative; overflow: hidden;
+    cursor: pointer; border: 1px solid var(--charcoal-2);
+  }
+  .feed::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 30% 40%, rgba(91,189,178,0.15), transparent 40%),
+      radial-gradient(circle at 70% 60%, rgba(230,168,71,0.1), transparent 40%);
+  }
+  .feed-label {
+    position: absolute; top: 6px; left: 6px;
+    background: rgba(0,0,0,0.7); color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; padding: 2px 6px; border-radius: 2px;
+  }
+  .feed-live {
+    position: absolute; top: 6px; right: 6px;
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(0,0,0,0.7); color: var(--paper);
+    font-size: 9px; padding: 2px 6px; border-radius: 2px; font-weight: 700;
+  }
+  .feed-live .live-dot { margin-right: 0; width: 6px; height: 6px; }
+
+  /* ═══════ CONTRACTORS ═══════ */
+  .context-bar {
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 6px; padding: 12px 16px; margin-bottom: 14px;
+    display: flex; gap: 28px; flex-wrap: wrap; align-items: center;
+  }
+  .ctx-label {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 700;
+  }
+  .ctx-value { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+
+  .contractors-table {
+    background: var(--paper); border-radius: 6px; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .table-head {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr 1.1fr 0.6fr 0.7fr 1.1fr;
+    gap: 10px; background: var(--charcoal);
+    padding: 12px 18px; color: var(--teal-light);
+    font-size: 10px; letter-spacing: 2px; font-weight: 700;
+  }
+  .table-row {
+    display: grid;
+    grid-template-columns: 2fr 1.5fr 1fr 1.1fr 0.6fr 0.7fr 1.1fr;
+    gap: 10px; padding: 12px 18px; align-items: center;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer; transition: background 0.15s;
+    font-size: 12px;
+  }
+  .table-row:hover { background: var(--soft); }
+  .c-name { font-weight: 600; font-size: 13px; }
+  .c-match { display: flex; align-items: center; gap: 8px; }
+  .match-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 13px; min-width: 38px;
+  }
+  .match-pct.high { color: var(--teal); }
+  .match-pct.mid  { color: var(--amber); }
+  .match-pct.low  { color: var(--red); }
+  .match-bar { flex: 1; height: 8px; background: var(--soft-2); border-radius: 4px; overflow: hidden; }
+  .match-fill { height: 100%; border-radius: 4px; }
+  .match-fill.high { background: var(--teal); }
+  .match-fill.mid  { background: var(--amber); }
+  .match-fill.low  { background: var(--red); }
+
+  .hse-grade {
+    display: inline-block; padding: 2px 8px; border-radius: 3px;
+    font-weight: 700; font-size: 12px; min-width: 28px; text-align: center;
+  }
+  .hse-grade.a { color: var(--teal); }
+  .hse-grade.b { color: var(--amber); }
+
+  .status-badge {
+    display: inline-block; padding: 4px 9px;
+    font-size: 10px; letter-spacing: 1px; font-weight: 700;
+    border-radius: 3px; text-align: center;
+  }
+  .status-badge.rec  { background: var(--teal);    color: var(--paper); }
+  .status-badge.qual { background: var(--charcoal); color: var(--paper); }
+  .status-badge.rev  { background: var(--amber);   color: var(--paper); }
+
+  /* ═══════ MODON DNA ═══════ */
+  .dna-hero {
+    background: linear-gradient(135deg, var(--charcoal) 0%, var(--charcoal-3) 100%);
+    color: var(--paper); border-radius: 6px; padding: 28px;
+    margin-bottom: 18px; position: relative; overflow: hidden;
+  }
+  .dna-hero::before {
+    content: ''; position: absolute; top: -50%; right: -20%;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(58,161,151,0.2) 0%, transparent 60%);
+  }
+  .dna-hero-label {
+    font-size: 10px; letter-spacing: 3px; color: var(--teal-light);
+    font-weight: 700; margin-bottom: 10px; position: relative;
+  }
+  .dna-hero h2 {
+    font-family: 'Fraunces', serif; font-size: 32px; font-weight: 600;
+    letter-spacing: -0.02em; margin-bottom: 8px; position: relative;
+  }
+  .dna-hero p {
+    font-size: 14px; color: var(--muted-2); font-style: italic;
+    max-width: 600px; position: relative;
+  }
+  .dna-hero-score {
+    position: absolute; top: 28px; right: 28px;
+    text-align: right;
+  }
+  .dna-hero-score .score {
+    font-family: 'Fraunces', serif; font-size: 60px;
+    font-weight: 700; color: var(--teal-light); line-height: 1;
+  }
+  .dna-hero-score .score-label {
+    font-size: 10px; letter-spacing: 2px; color: var(--muted-2); font-weight: 700;
+  }
+
+  .dna-dims {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin-bottom: 18px;
+  }
+  .dna-dim {
+    background: var(--paper); border-radius: 6px; padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .dna-dim-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .dna-dim-name {
+    font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600;
+  }
+  .dna-dim-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 700; color: var(--teal);
+  }
+  .dna-dim-benchmark { font-size: 11px; color: var(--muted); margin-top: 6px; font-style: italic; }
+
+  /* ═══════ MoU HUB ═══════ */
+  .mou-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  .mou-card {
+    background: var(--paper); border-radius: 6px; padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border-left: 4px solid var(--teal);
+    position: relative;
+  }
+  .mou-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .mou-acro {
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .mou-status {
+    margin-left: auto;
+    font-size: 9px; padding: 3px 7px; border-radius: 3px;
+    letter-spacing: 1px; font-weight: 700;
+  }
+  .mou-status.active  { background: var(--teal-soft); color: var(--teal-dim); }
+  .mou-status.pending { background: #FFF5E5; color: #B07A1F; }
+  .mou-status.plan    { background: var(--soft-2); color: var(--muted); }
+  .mou-full { font-size: 11px; color: var(--muted); font-style: italic; margin-bottom: 12px; }
+  .mou-divider { height: 1px; background: var(--teal); opacity: 0.3; margin-bottom: 10px; }
+  .mou-unlock-label {
+    font-size: 10px; letter-spacing: 2px; color: var(--teal);
+    font-weight: 700; margin-bottom: 6px;
+  }
+  .mou-unlock { font-size: 12px; color: #444; line-height: 1.5; }
+
+  /* ═══════ INTEGRATIONS ═══════ */
+  .tech-stack {
+    display: grid; grid-template-columns: 240px 1fr; gap: 14px;
+    margin-bottom: 16px;
+  }
+  .tech-layer {
+    background: var(--charcoal); color: var(--paper);
+    border-radius: 6px; padding: 18px; position: relative;
+    border-left: 4px solid var(--teal);
+  }
+  .tech-layer .layer-num { font-size: 10px; letter-spacing: 2px; color: var(--teal-light); font-weight: 700; }
+  .tech-layer .layer-name { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 700; margin: 4px 0; }
+  .tech-layer .layer-desc { font-size: 11px; color: var(--muted-2); font-style: italic; }
+
+  .tech-tools {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .tool-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
+    padding: 14px; position: relative; box-shadow: var(--shadow-sm);
+  }
+  .tool-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--teal);
+  }
+  .tool-name { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .tool-role { font-size: 11px; color: #555; }
+  .tool-status {
+    font-size: 9px; letter-spacing: 1px; font-weight: 700;
+    padding: 2px 6px; border-radius: 2px;
+    display: inline-block; margin-top: 8px;
+  }
+  .tool-status.connected { background: var(--teal-soft); color: var(--teal-dim); }
+  .tool-status.pending   { background: #FFF5E5; color: #B07A1F; }
+
+  /* ── Toast ──── */
+  #toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--charcoal); color: var(--paper);
+    padding: 14px 20px; border-radius: 6px;
+    border-left: 4px solid var(--teal);
+    box-shadow: var(--shadow-lg); font-size: 13px;
+    opacity: 0; pointer-events: none;
+    transform: translateY(10px); transition: all 0.3s;
+    z-index: 100; max-width: 320px;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast .toast-title {
+    font-weight: 700; margin-bottom: 3px; color: var(--teal-light);
+    font-size: 10px; letter-spacing: 2px;
+  }
+
+  .footer-strip {
+    padding: 18px 36px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between;
+    font-size: 10px; letter-spacing: 2px; color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .memory-grid, .brain-grid, .eyes-grid, .tech-stack, .dash-grid {
+      grid-template-columns: 1fr;
+    }
+    .kpi-row, .big-stats { grid-template-columns: repeat(2, 1fr); }
+    .feeds { grid-template-columns: repeat(2, 1fr); }
+    .dna-dims, .mou-grid, .lessons-grid, .tech-tools { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════ TOP BAR ═══════ -->
+<header class="topbar">
+  <div class="logo"><div class="logo-square"></div><span>PROJECT DNA</span></div>
+  <nav class="nav">
+    <a data-page="dashboard" class="active">Dashboard</a>
+    <a data-page="memory">Memory</a>
+    <a data-page="lessons">Lessons</a>
+    <a data-page="brain">Brain</a>
+    <a data-page="eyes">Eyes</a>
+    <a data-page="contractors">Contractors</a>
+    <a data-page="dna">MODON DNA</a>
+    <a data-page="mou">MoUs</a>
+    <a data-page="tech">Integrations</a>
+  </nav>
+  <div class="bell" onclick="showToast('Notifications','5 new alerts across your projects.')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+  </div>
+  <div class="user">
+    <div class="avatar">HM</div>
+    <div class="user-meta">
+      <div class="user-name">Hebatallah Mostafa</div>
+      <div class="user-role">Sr. Associate · Delivery</div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════ DASHBOARD (landing) ═══════ -->
+<main id="page-dashboard" class="page active">
+  <div class="content" style="padding-top: 28px;">
+    <div class="dash-header">
+      <div>
+        <h1>Good afternoon, Hebatallah.<br><span>Here's what Project DNA sees today.</span></h1>
+      </div>
+      <p>Live across 14 projects · 6 integrated systems · 2,341 data points in the last hour</p>
+    </div>
+
+    <div class="big-stats">
+      <div class="big-stat">
+        <div class="label">PORTFOLIO HEALTH</div>
+        <div class="value teal">A–</div>
+        <div class="sub">11 of 14 projects on or ahead of schedule</div>
+      </div>
+      <div class="big-stat">
+        <div class="label">ACTIVE RISKS</div>
+        <div class="value warn">23</div>
+        <div class="sub">4 high · 9 medium · 10 low</div>
+      </div>
+      <div class="big-stat">
+        <div class="label">MEMORY SIZE</div>
+        <div class="value teal">1,847</div>
+        <div class="sub">Documents, lessons & approved designs indexed</div>
+      </div>
+      <div class="big-stat">
+        <div class="label">VALUE CAPTURED YTD</div>
+        <div class="value teal">AED 18.4M</div>
+        <div class="sub">Avoided rework, early risk detection, reuse</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel">
+        <div class="panel-title">ACTIVE PROJECTS</div>
+        <div class="panel-subtitle">Top 6 by budget impact</div>
+        <div class="project-row" onclick="navigate('brain'); showToast('Hudayriyat D4','Opening project details in Brain...')">
+          <div>
+            <div class="proj-name">Hudayriyat District 4</div>
+            <div class="proj-sub">Waterfront Mixed-use · AED 1.2Bn</div>
+          </div>
+          <div class="status-dot warn">At risk</div>
+          <div class="mini-bar"><div class="mini-fill warn" style="width: 62%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">62%</div>
+          <div style="font-size: 10px; color: var(--amber);">+28d delay</div>
+        </div>
+        <div class="project-row" onclick="showToast('Reem Island P3','Opening project details...')">
+          <div>
+            <div class="proj-name">Reem Island Phase 3</div>
+            <div class="proj-sub">Residential · AED 840M</div>
+          </div>
+          <div class="status-dot ok">On track</div>
+          <div class="mini-bar"><div class="mini-fill" style="width: 81%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">81%</div>
+          <div style="font-size: 10px; color: var(--teal);">On schedule</div>
+        </div>
+        <div class="project-row" onclick="showToast('Saadiyat Cultural','Opening project details...')">
+          <div>
+            <div class="proj-name">Saadiyat Cultural District</div>
+            <div class="proj-sub">Mixed-use · AED 2.1Bn</div>
+          </div>
+          <div class="status-dot ok">On track</div>
+          <div class="mini-bar"><div class="mini-fill" style="width: 34%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">34%</div>
+          <div style="font-size: 10px; color: var(--teal);">Ahead</div>
+        </div>
+        <div class="project-row" onclick="showToast('Al Jurf Marina','Opening project details...')">
+          <div>
+            <div class="proj-name">Al Jurf Marina Extension</div>
+            <div class="proj-sub">Infrastructure · AED 320M</div>
+          </div>
+          <div class="status-dot bad">Delayed</div>
+          <div class="mini-bar"><div class="mini-fill bad" style="width: 54%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">54%</div>
+          <div style="font-size: 10px; color: var(--red);">-42d delay</div>
+        </div>
+        <div class="project-row" onclick="showToast('Yas Acres','Opening project details...')">
+          <div>
+            <div class="proj-name">Yas Acres Community</div>
+            <div class="proj-sub">Residential · AED 680M</div>
+          </div>
+          <div class="status-dot ok">On track</div>
+          <div class="mini-bar"><div class="mini-fill" style="width: 92%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">92%</div>
+          <div style="font-size: 10px; color: var(--teal);">On schedule</div>
+        </div>
+        <div class="project-row" onclick="showToast('Masdar Sustainable','Opening project details...')">
+          <div>
+            <div class="proj-name">Masdar City Sustainable Blocks</div>
+            <div class="proj-sub">Mixed-use · AED 540M</div>
+          </div>
+          <div class="status-dot warn">Minor risk</div>
+          <div class="mini-bar"><div class="mini-fill warn" style="width: 48%"></div></div>
+          <div class="mono" style="font-size: 11px; color: var(--muted);">48%</div>
+          <div style="font-size: 10px; color: var(--amber);">-6d delay</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">ACTIVITY FEED</div>
+        <div class="panel-subtitle">Last 30 minutes</div>
+        <div class="activity-item">
+          <div class="activity-time">14:32</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-eyes">EYES</span><strong>HSE alert</strong> — Hudayriyat D4, Zone A1</div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Worker without PPE auto-detected via computer vision.</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-time">14:18</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-brain">BRAIN</span><strong>Steel shortage risk</strong> raised to 78%</div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Based on 3 comparable past projects; early procurement recommended.</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-time">14:02</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-memory">MEMORY</span>New lesson added — <strong>Reem Island P2</strong></div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Contributed by Ahmed K. — Approval workflow tip for coastal permits.</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-time">13:47</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-contract">CONTRACT</span>Arabtec shortlisted for <strong>Hudayriyat D4</strong></div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">94% match score based on 18 past projects.</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-time">13:15</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-eyes">EYES</span><strong>Drone inspection</strong> complete — Saadiyat</div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">12MP imagery uploaded to Memory. No defects detected.</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-time">12:58</div>
+          <div class="activity-body">
+            <div><span class="activity-tag tag-memory">MEMORY</span><strong>ER v4.1</strong> approved for reuse</div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Masterplan template now available for new projects.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+      <div class="panel" style="cursor: pointer;" onclick="navigate('dna')">
+        <div class="panel-title">MODON DNA SCORE</div>
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 8px;">
+          <div style="font-family: 'Fraunces', serif; font-size: 46px; font-weight: 700; color: var(--teal); line-height: 1;">87%</div>
+          <div style="font-size: 11px; color: var(--muted); font-style: italic;">Portfolio alignment<br>with 'authentic Modon'</div>
+        </div>
+        <div style="margin-top: 12px; font-size: 11px; color: var(--teal);">View full breakdown →</div>
+      </div>
+      <div class="panel" style="cursor: pointer;" onclick="navigate('mou')">
+        <div class="panel-title">AUTHORITY CONNECTIONS</div>
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 8px;">
+          <div style="font-family: 'Fraunces', serif; font-size: 46px; font-weight: 700; color: var(--teal); line-height: 1;">3/6</div>
+          <div style="font-size: 11px; color: var(--muted); font-style: italic;">MoUs active<br>with UAE entities</div>
+        </div>
+        <div style="margin-top: 12px; font-size: 11px; color: var(--teal);">Manage partnerships →</div>
+      </div>
+      <div class="panel" style="cursor: pointer;" onclick="navigate('tech')">
+        <div class="panel-title">INTEGRATIONS</div>
+        <div style="display: flex; align-items: baseline; gap: 12px; margin-top: 8px;">
+          <div style="font-family: 'Fraunces', serif; font-size: 46px; font-weight: 700; color: var(--teal); line-height: 1;">11</div>
+          <div style="font-size: 11px; color: var(--muted); font-style: italic;">Programs & tools<br>active in Phase 1</div>
+        </div>
+        <div style="margin-top: 12px; font-size: 11px; color: var(--teal);">View implementation stack →</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ MEMORY ═══════ -->
+<main id="page-memory" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> MEMORY · KNOWLEDGE LIBRARY</div>
+    <div class="page-title serif">Searching before starting</div>
+    <div class="page-subtitle">Find past ERs, approved designs, and lessons learned across the entire portfolio.</div>
+  </div>
+  <div class="content">
+    <div class="memory-grid">
+      <aside class="filters">
+        <h3>FILTERS</h3>
+        <div class="filter-group">
+          <div class="filter-label">Discipline</div>
+          <select class="filter-select" onchange="filterResults()">
+            <option>Architecture</option><option>Civil Engineering</option>
+            <option>MEP</option><option>Landscape</option><option>Infrastructure</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Project Stage</div>
+          <select class="filter-select" onchange="filterResults()">
+            <option>RFP · Design</option><option>Concept</option>
+            <option>Construction</option><option>Operation</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Asset Type</div>
+          <select class="filter-select" onchange="filterResults()">
+            <option>Masterplan</option><option>Residential</option>
+            <option>Mixed-use</option><option>Commercial</option><option>Public Realm</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Location</div>
+          <select class="filter-select" onchange="filterResults()">
+            <option>Abu Dhabi</option><option>Dubai</option>
+            <option>Sharjah</option><option>All UAE</option>
+          </select>
+        </div>
+        <div class="matches-badge" id="matches-count">6 MATCHES FOUND</div>
+      </aside>
+
+      <section>
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input type="text" id="search-input"
+                 placeholder="Search ERs, lessons, designs..."
+                 value="masterplan RFP employer requirements"
+                 oninput="filterResults()">
+        </div>
+        <div class="sub-crumb">Memory › ER Library › <strong>Masterplan Templates</strong></div>
+        <div id="results"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ LESSONS LEARNED ═══════ -->
+<main id="page-lessons" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> LESSONS LEARNED · STOP REINVENTING THE WHEEL</div>
+    <div class="page-title serif">Every project teaches the next</div>
+    <div class="page-subtitle">Capture, browse, and reuse institutional knowledge across all Modon developments.</div>
+  </div>
+  <div class="content">
+    <div class="lesson-submit">
+      <h3>Add a new lesson</h3>
+      <p>Share something that could save the next project time, money, or rework.</p>
+      <div class="submit-row">
+        <select>
+          <option>Project</option>
+          <option>Hudayriyat District 4</option>
+          <option>Reem Island Phase 3</option>
+          <option>Saadiyat Cultural District</option>
+        </select>
+        <select>
+          <option>Discipline</option>
+          <option>Architecture</option>
+          <option>Civil</option>
+          <option>MEP</option>
+        </select>
+        <select>
+          <option>Stage</option>
+          <option>Design</option>
+          <option>Construction</option>
+          <option>Operation</option>
+        </select>
+        <input type="text" placeholder="Summary of the lesson...">
+        <button class="btn" onclick="showToast('Lesson submitted','Sent for validation. Will appear in the library once approved.')">SUBMIT</button>
+      </div>
+    </div>
+
+    <div class="lessons-grid">
+      <div class="lesson-card">
+        <div class="lesson-header">
+          <div class="lesson-project">REEM ISLAND P2 · AHMED K.</div>
+          <div class="lesson-stage">APPROVALS</div>
+        </div>
+        <div class="lesson-title">Coastal permit pre-submissions cut approval time by 30 days</div>
+        <div class="lesson-body">Submitting draft coastal engineering documents to ADM 60 days before final design dramatically reduced back-and-forth review cycles. Saved approximately one month on the critical path.</div>
+        <div class="lesson-outcome">
+          <strong>OUTCOME</strong>
+          Applied on Hudayriyat P2; saved 28 days on permit approvals. Now part of standard coastal workflow.
+        </div>
+        <div class="lesson-footer">
+          <span>Added 3 days ago · 12 reuses</span>
+          <span style="color: var(--teal); font-weight: 600; cursor: pointer;">Read full →</span>
+        </div>
+      </div>
+
+      <div class="lesson-card">
+        <div class="lesson-header">
+          <div class="lesson-project">SAADIYAT · FATMA A.</div>
+          <div class="lesson-stage">PROCUREMENT</div>
+        </div>
+        <div class="lesson-title">Early reinforcement steel lock-in avoids Q2 shortage</div>
+        <div class="lesson-body">Steel shortage is a recurring Q2 pattern across coastal projects in Abu Dhabi. Pre-ordering 70% of reinforcement needs in Q4 of the prior year prevents the typical 10–15% cost spike.</div>
+        <div class="lesson-outcome">
+          <strong>OUTCOME</strong>
+          Applied on 2 projects in 2024. Cost savings estimated at AED 3.2M combined.
+        </div>
+        <div class="lesson-footer">
+          <span>Added 1 week ago · 8 reuses</span>
+          <span style="color: var(--teal); font-weight: 600; cursor: pointer;">Read full →</span>
+        </div>
+      </div>
+
+      <div class="lesson-card">
+        <div class="lesson-header">
+          <div class="lesson-project">YAS ACRES · KHALID M.</div>
+          <div class="lesson-stage">DESIGN</div>
+        </div>
+        <div class="lesson-title">Modular ER template reduces RFP drafting by 40%</div>
+        <div class="lesson-body">Breaking the Employer Requirements document into reusable modules (sustainability, HSE, quality, commercial) allows new projects to assemble RFPs from pre-approved sections rather than starting from scratch.</div>
+        <div class="lesson-outcome">
+          <strong>OUTCOME</strong>
+          Now standard. Last 4 RFPs averaged 12 days vs. previous 20+ days.
+        </div>
+        <div class="lesson-footer">
+          <span>Added 2 weeks ago · 18 reuses</span>
+          <span style="color: var(--teal); font-weight: 600; cursor: pointer;">Read full →</span>
+        </div>
+      </div>
+
+      <div class="lesson-card">
+        <div class="lesson-header">
+          <div class="lesson-project">AL JURF · SHREYA N.</div>
+          <div class="lesson-stage">CONSTRUCTION</div>
+        </div>
+        <div class="lesson-title">Weekly drone inspections surface defects 3 weeks earlier</div>
+        <div class="lesson-body">Scheduling drone inspections every 7 days (instead of monthly) increased defect detection rate by 280%. Most defects are now caught before rework becomes structural.</div>
+        <div class="lesson-outcome">
+          <strong>OUTCOME</strong>
+          Piloted on Al Jurf; rolled out to 3 additional active projects. Rework costs down 22%.
+        </div>
+        <div class="lesson-footer">
+          <span>Added 3 weeks ago · 6 reuses</span>
+          <span style="color: var(--teal); font-weight: 600; cursor: pointer;">Read full →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ BRAIN ═══════ -->
+<main id="page-brain" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> BRAIN · PREDICTIVE INTELLIGENCE</div>
+    <div class="page-title serif">Hudayriyat District 4 — Project Health</div>
+    <div class="page-subtitle">Predicted outcomes based on 42 comparable past projects.</div>
+  </div>
+  <div class="content">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">BUDGET FORECAST</div>
+        <div class="kpi-value warn">+4.2%</div>
+        <div class="kpi-trend">Predicted variance vs baseline</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">SCHEDULE RISK</div>
+        <div class="kpi-value bad">28 days</div>
+        <div class="kpi-trend">Expected delay · 76% probability</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">QUALITY SCORE</div>
+        <div class="kpi-value good">A–</div>
+        <div class="kpi-trend">Based on defect-rate model</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">MODON DNA MATCH</div>
+        <div class="kpi-value good">87%</div>
+        <div class="kpi-trend">Alignment with past successes</div>
+      </div>
+    </div>
+
+    <div class="brain-grid">
+      <div class="panel">
+        <div class="panel-title">PREDICTIONS</div>
+        <div class="panel-subtitle">Confidence by prediction type</div>
+        <div class="bar-row"><span class="bar-label">Material delay</span><div class="bar-track"><div class="bar-fill bad" style="width: 76%"></div></div><span class="bar-val">76%</span></div>
+        <div class="bar-row"><span class="bar-label">Cost overrun</span><div class="bar-track"><div class="bar-fill warn" style="width: 54%"></div></div><span class="bar-val">54%</span></div>
+        <div class="bar-row"><span class="bar-label">Schedule slip</span><div class="bar-track"><div class="bar-fill warn" style="width: 62%"></div></div><span class="bar-val">62%</span></div>
+        <div class="bar-row"><span class="bar-label">HSE incident</span><div class="bar-track"><div class="bar-fill" style="width: 18%"></div></div><span class="bar-val">18%</span></div>
+        <div class="bar-row"><span class="bar-label">Rework required</span><div class="bar-track"><div class="bar-fill warn" style="width: 41%"></div></div><span class="bar-val">41%</span></div>
+        <div class="bar-row"><span class="bar-label">Approval delay</span><div class="bar-track"><div class="bar-fill" style="width: 24%"></div></div><span class="bar-val">24%</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">TOP RISKS</div>
+        <div class="panel-subtitle">Ranked by probability × impact</div>
+        <div class="risk-item"><div class="risk-dot high"></div><div class="risk-main"><div class="risk-title">Steel reinforcement shortage</div><div class="risk-desc">Based on 3 similar projects Q2 2024. Recommend early procurement.</div></div><div class="risk-prob high">78%</div></div>
+        <div class="risk-item"><div class="risk-dot high"></div><div class="risk-main"><div class="risk-title">MEP contractor underperformance</div><div class="risk-desc">Same contractor missed 2 past deadlines. Flag for alternate.</div></div><div class="risk-prob high">71%</div></div>
+        <div class="risk-item"><div class="risk-dot med"></div><div class="risk-main"><div class="risk-title">ADM permit delay (infrastructure)</div><div class="risk-desc">Avg. +14 days on coastal projects. Start early.</div></div><div class="risk-prob med">54%</div></div>
+        <div class="risk-item"><div class="risk-dot med"></div><div class="risk-main"><div class="risk-title">Concrete quality variance</div><div class="risk-desc">Supplier A showed 8% rejection rate in past 6 months.</div></div><div class="risk-prob med">47%</div></div>
+        <div class="risk-item"><div class="risk-dot low"></div><div class="risk-main"><div class="risk-title">Weather impact — summer pour</div><div class="risk-desc">Historical data shows manageable with scheduling.</div></div><div class="risk-prob low">22%</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">WHAT-IF SCENARIOS</div>
+      <div class="panel-subtitle">Click to simulate — impact on delivery date & cost</div>
+      <div class="scenario">
+        <div class="scenario-card selected" onclick="selectScenario(this, 'Baseline: 28d delay, +4.2% cost')">
+          <div class="scenario-label">BASELINE</div>
+          <div class="scenario-val">Q3 2026</div>
+          <div class="scenario-sub">Current plan</div>
+        </div>
+        <div class="scenario-card" onclick="selectScenario(this, 'Accelerated: 8d delay, +7.1% cost, requires 2nd contractor')">
+          <div class="scenario-label">ACCELERATED</div>
+          <div class="scenario-val">Q2 2026</div>
+          <div class="scenario-sub">+7.1% cost · 2nd contractor</div>
+        </div>
+        <div class="scenario-card" onclick="selectScenario(this, 'Optimized: 14d delay, -2.3% cost, requires early procurement')">
+          <div class="scenario-label">OPTIMIZED</div>
+          <div class="scenario-val">Q3 2026</div>
+          <div class="scenario-sub">-2.3% cost · early procurement</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ EYES ═══════ -->
+<main id="page-eyes" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> EYES · LIVE SITE INTELLIGENCE</div>
+    <div class="page-title serif">Hudayriyat District 4 — Live View</div>
+    <div class="page-subtitle">Computer vision, drone inspections, and IoT feeds — updated every 30 seconds.</div>
+  </div>
+  <div class="content">
+    <div class="eyes-grid">
+      <div class="site-view">
+        <div class="site-header">
+          <div><span class="live-dot"></span><strong style="font-size: 12px; letter-spacing: 2px;">LIVE · SITE OVERVIEW</strong></div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted-2);" id="live-clock"></div>
+        </div>
+        <div class="site-map">
+          <div class="site-grid-bg"></div>
+          <div class="building-shape" style="top: 60px; left: 60px; width: 160px; height: 80px;"></div>
+          <div class="building-shape" style="top: 160px; left: 60px; width: 120px; height: 100px;"></div>
+          <div class="building-shape" style="top: 60px; left: 260px; width: 220px; height: 140px;"></div>
+          <div class="building-shape" style="top: 220px; left: 260px; width: 140px; height: 60px;"></div>
+          <div class="building-shape" style="top: 80px; left: 540px; width: 100px; height: 180px;"></div>
+          <svg style="position: absolute; inset: 0; width: 100%; height: 100%;">
+            <rect x="40" y="40" width="calc(100% - 80px)" height="180" class="drone-path" rx="4"/>
+          </svg>
+          <div class="zone-marker alert" style="top: 80px; left: 80px;" onclick="showToast('HSE Alert · Zone A1','Worker detected without hard hat. Camera 3 — 2 min ago.')">⚠ A1</div>
+          <div class="zone-marker ok" style="top: 180px; left: 90px;" onclick="showToast('Zone B2 · OK','Progress on schedule. 82% complete.')">✓ B2</div>
+          <div class="zone-marker ok" style="top: 90px; left: 320px;" onclick="showToast('Zone C1 · OK','Structural works 94% complete.')">✓ C1</div>
+          <div class="zone-marker warn" style="top: 235px; left: 300px;" onclick="showToast('QC Warning · Zone C3','Concrete slump value out of spec. Inspector dispatched.')">! C3</div>
+          <div class="zone-marker ok" style="top: 140px; left: 570px;" onclick="showToast('Zone D2 · OK','MEP installation on schedule.')">✓ D2</div>
+          <div class="drone-icon" title="Drone inspection in progress"></div>
+        </div>
+      </div>
+
+      <div class="alert-feed">
+        <div class="panel-title">LIVE ALERT FEED</div>
+        <div class="panel-subtitle">Last 20 minutes</div>
+        <div class="alert-item"><div class="alert-time">14:32</div><div class="alert-body"><div class="alert-title"><span class="alert-tag hse">HSE</span>Worker without PPE — Zone A1</div><div class="alert-desc">Auto-detected via Camera 3. Notification sent to site supervisor.</div></div></div>
+        <div class="alert-item"><div class="alert-time">14:28</div><div class="alert-body"><div class="alert-title"><span class="alert-tag qc">QC</span>Concrete slump out of spec — Zone C3</div><div class="alert-desc">Sample batch #4471. Inspector on way. Do not pour.</div></div></div>
+        <div class="alert-item"><div class="alert-time">14:15</div><div class="alert-body"><div class="alert-title"><span class="alert-tag prog">PROG</span>Milestone complete — Zone C1 structure</div><div class="alert-desc">Progress certified. Payment request auto-generated in Aconex.</div></div></div>
+        <div class="alert-item"><div class="alert-time">14:02</div><div class="alert-body"><div class="alert-title"><span class="alert-tag prog">PROG</span>Drone inspection complete</div><div class="alert-desc">All 5 zones scanned. 12MP photos uploaded to Memory.</div></div></div>
+        <div class="alert-item"><div class="alert-time">13:48</div><div class="alert-body"><div class="alert-title"><span class="alert-tag qc">QC</span>Material delivery mismatch — Gate 2</div><div class="alert-desc">QR scan: 180/200 units received. Procurement team notified.</div></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">CAMERA FEEDS</div>
+      <div class="panel-subtitle">12 fixed cameras · 3 drones · 2 mobile units</div>
+      <div class="feeds">
+        <div class="feed" onclick="showToast('Camera 01','Main gate · Live feed — 4K')"><div class="feed-label">CAM-01 · GATE</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Camera 03','Zone A1 — HSE alert active')"><div class="feed-label">CAM-03 · ZONE A1</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Camera 07','Zone C1 · Structural works')"><div class="feed-label">CAM-07 · ZONE C1</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Drone 01','Currently scanning perimeter')"><div class="feed-label">DRONE-01 · AERIAL</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Camera 09','Crane 2 position — height monitoring')"><div class="feed-label">CAM-09 · CRANE 2</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Camera 12','Gate 2 · Material deliveries')"><div class="feed-label">CAM-12 · GATE 2</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Camera 14','Zone D2 · MEP installation')"><div class="feed-label">CAM-14 · ZONE D2</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+        <div class="feed" onclick="showToast('Mobile Unit 01','Roving tablet · Worker-mounted')"><div class="feed-label">MOB-01 · ROVING</div><div class="feed-live"><span class="live-dot"></span>LIVE</div></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ CONTRACTORS ═══════ -->
+<main id="page-contractors" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> CONTRACTORS · SELECTION ENGINE</div>
+    <div class="page-title serif">Match partners to this project</div>
+    <div class="page-subtitle">Ranked by track record, delivery history, HSE record, and Modon-specific experience.</div>
+  </div>
+  <div class="content">
+    <div class="context-bar">
+      <div><div class="ctx-label">PROJECT</div><div class="ctx-value">Hudayriyat District 4</div></div>
+      <div><div class="ctx-label">DISCIPLINE</div><div class="ctx-value">Main Contractor</div></div>
+      <div><div class="ctx-label">BUDGET</div><div class="ctx-value">AED 1.2Bn</div></div>
+      <div><div class="ctx-label">REQUIRED EXPERIENCE</div><div class="ctx-value">Coastal · Mixed-use · AED 1Bn+</div></div>
+      <div style="margin-left: auto;"><div class="ctx-label">POOL</div><div class="ctx-value">14 contractors evaluated</div></div>
+    </div>
+
+    <div class="contractors-table">
+      <div class="table-head">
+        <div>CONTRACTOR</div><div>MATCH SCORE</div><div>PROJECTS</div>
+        <div>AVG. DELIVERY</div><div>HSE</div><div>COST</div><div>STATUS</div>
+      </div>
+      <div class="table-row" onclick="showToast('Arabtec Construction','18 past projects · 94% match.')">
+        <div class="c-name">Arabtec Construction</div>
+        <div class="c-match"><span class="match-pct high">94%</span><div class="match-bar"><div class="match-fill high" style="width: 94%"></div></div></div>
+        <div>18</div>
+        <div style="color: var(--teal); font-weight: 600;">+2% on time</div>
+        <div><span class="hse-grade a">A</span></div>
+        <div class="mono">105</div>
+        <div><span class="status-badge rec">RECOMMENDED</span></div>
+      </div>
+      <div class="table-row" onclick="showToast('Al Futtaim Carillion','12 past projects · 88% match.')">
+        <div class="c-name">Al Futtaim Carillion</div>
+        <div class="c-match"><span class="match-pct high">88%</span><div class="match-bar"><div class="match-fill high" style="width: 88%"></div></div></div>
+        <div>12</div><div>On time</div>
+        <div><span class="hse-grade a">A</span></div>
+        <div class="mono">100</div>
+        <div><span class="status-badge qual">QUALIFIED</span></div>
+      </div>
+      <div class="table-row" onclick="showToast('ALEC Engineering','9 past projects · 82% match.')">
+        <div class="c-name">ALEC Engineering & Contracting</div>
+        <div class="c-match"><span class="match-pct mid">82%</span><div class="match-bar"><div class="match-fill mid" style="width: 82%"></div></div></div>
+        <div>9</div>
+        <div style="color: var(--amber);">-5% delay</div>
+        <div><span class="hse-grade b">B+</span></div>
+        <div class="mono">95</div>
+        <div><span class="status-badge qual">QUALIFIED</span></div>
+      </div>
+      <div class="table-row" onclick="showToast('Dutco Balfour Beatty','6 past projects · 74% match.')">
+        <div class="c-name">Dutco Balfour Beatty</div>
+        <div class="c-match"><span class="match-pct mid">74%</span><div class="match-bar"><div class="match-fill mid" style="width: 74%"></div></div></div>
+        <div>6</div>
+        <div style="color: var(--amber);">-8% delay</div>
+        <div><span class="hse-grade b">B</span></div>
+        <div class="mono">92</div>
+        <div><span class="status-badge rev">REVIEW</span></div>
+      </div>
+      <div class="table-row" onclick="showToast('Trojan General Contracting','4 past projects · 68% match.')">
+        <div class="c-name">Trojan General Contracting</div>
+        <div class="c-match"><span class="match-pct low">68%</span><div class="match-bar"><div class="match-fill low" style="width: 68%"></div></div></div>
+        <div>4</div>
+        <div style="color: var(--red);">-12% delay</div>
+        <div><span class="hse-grade b">B-</span></div>
+        <div class="mono">88</div>
+        <div><span class="status-badge rev">REVIEW</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px; font-size: 11px; color: var(--muted); font-style: italic;">
+      Match score combines discipline fit, past project similarity, delivery performance, HSE record, financial capacity, and Modon-specific experience.
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ MODON DNA ═══════ -->
+<main id="page-dna" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> MODON DNA · IDENTITY ENGINE</div>
+    <div class="page-title serif">What makes a development 'authentically Modon'</div>
+    <div class="page-subtitle">Benchmarks derived from the patterns across Modon's most successful past projects.</div>
+  </div>
+  <div class="content">
+    <div class="dna-hero">
+      <div class="dna-hero-label">PORTFOLIO DNA SCORE</div>
+      <h2>Hudayriyat District 4 is 87% aligned with authentic Modon</h2>
+      <p>Measured across 6 dimensions defined by pattern analysis of 18 completed developments. This score feeds back into Brain's what-if simulations and guides Memory's design element recommendations.</p>
+      <div class="dna-hero-score">
+        <div class="score">87%</div>
+        <div class="score-label">DNA MATCH</div>
+      </div>
+    </div>
+
+    <div class="dna-dims">
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Livability</div>
+          <div class="dna-dim-score">92%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 92%"></div></div>
+        <div class="dna-dim-benchmark">Walkability, green coverage, service proximity. Top in portfolio.</div>
+      </div>
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Density Mix</div>
+          <div class="dna-dim-score">84%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 84%"></div></div>
+        <div class="dna-dim-benchmark">Balance of residential, commercial, public realm. On benchmark.</div>
+      </div>
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Public Realm Quality</div>
+          <div class="dna-dim-score">89%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 89%"></div></div>
+        <div class="dna-dim-benchmark">Plazas, pathways, waterfront integration. Strong alignment.</div>
+      </div>
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Sustainability</div>
+          <div class="dna-dim-score" style="color: var(--amber);">74%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill warn" style="width: 74%"></div></div>
+        <div class="dna-dim-benchmark">Net-zero targets, water recycling, renewables. Below benchmark — see risks.</div>
+      </div>
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Community Performance</div>
+          <div class="dna-dim-score">88%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 88%"></div></div>
+        <div class="dna-dim-benchmark">Amenities-to-household ratio, civic anchors. On benchmark.</div>
+      </div>
+      <div class="dna-dim">
+        <div class="dna-dim-head">
+          <div class="dna-dim-name">Placemaking Identity</div>
+          <div class="dna-dim-score">95%</div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 95%"></div></div>
+        <div class="dna-dim-benchmark">Distinctive character, iconic features, brand alignment. Best-in-class.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">BENCHMARK COMPARISON</div>
+      <div class="panel-subtitle">How Hudayriyat D4 compares to past Modon developments</div>
+      <div class="bar-row"><span class="bar-label">Masdar City</span><div class="bar-track"><div class="bar-fill" style="width: 91%"></div></div><span class="bar-val">91%</span></div>
+      <div class="bar-row"><span class="bar-label">Reem Island</span><div class="bar-track"><div class="bar-fill" style="width: 89%"></div></div><span class="bar-val">89%</span></div>
+      <div class="bar-row"><span class="bar-label">Hudayriyat (this)</span><div class="bar-track"><div class="bar-fill" style="width: 87%"></div></div><span class="bar-val">87%</span></div>
+      <div class="bar-row"><span class="bar-label">Saadiyat Cultural</span><div class="bar-track"><div class="bar-fill" style="width: 85%"></div></div><span class="bar-val">85%</span></div>
+      <div class="bar-row"><span class="bar-label">Yas Acres</span><div class="bar-track"><div class="bar-fill" style="width: 82%"></div></div><span class="bar-val">82%</span></div>
+      <div class="bar-row"><span class="bar-label">Al Jurf</span><div class="bar-track"><div class="bar-fill warn" style="width: 76%"></div></div><span class="bar-val">76%</span></div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ MoUs ═══════ -->
+<main id="page-mou" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> PARTNERSHIPS · UAE AUTHORITY MoUs</div>
+    <div class="page-title serif">Authorities & entities powering the platform</div>
+    <div class="page-subtitle">Project DNA becomes exponentially more valuable when connected to the entities that shape UAE development.</div>
+  </div>
+  <div class="content">
+    <div class="mou-grid">
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">DMT</div>
+          <div class="mou-status active">ACTIVE</div>
+        </div>
+        <div class="mou-full">Department of Municipalities & Transport</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT UNLOCKS</div>
+        <div class="mou-unlock">Access to master planning data, DCR standards, and development permit history across Abu Dhabi. Streamlines approval cycles and benchmarks livability metrics.</div>
+      </div>
+
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">ADM</div>
+          <div class="mou-status active">ACTIVE</div>
+        </div>
+        <div class="mou-full">Abu Dhabi Municipality</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT UNLOCKS</div>
+        <div class="mou-unlock">Integration with building permit data, land-use records, and inspection history. Enables automated compliance checks and faster approvals on Modon projects.</div>
+      </div>
+
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">ITC</div>
+          <div class="mou-status active">ACTIVE</div>
+        </div>
+        <div class="mou-full">Integrated Transport Centre</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT UNLOCKS</div>
+        <div class="mou-unlock">Traffic impact studies, mobility data, and public transport alignment — feeds directly into masterplan scenario testing and placemaking benchmarks.</div>
+      </div>
+
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">EAD</div>
+          <div class="mou-status pending">IN NEGOTIATION</div>
+        </div>
+        <div class="mou-full">Environment Agency – Abu Dhabi</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT WILL UNLOCK</div>
+        <div class="mou-unlock">Environmental impact baselines, sustainability KPIs, and biodiversity data to strengthen ESG performance and align with Abu Dhabi Vision 2030.</div>
+      </div>
+
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">DoE</div>
+          <div class="mou-status pending">IN NEGOTIATION</div>
+        </div>
+        <div class="mou-full">Department of Energy</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT WILL UNLOCK</div>
+        <div class="mou-unlock">Energy infrastructure data and demand forecasting — enables accurate utilities planning and net-zero design targets for new developments.</div>
+      </div>
+
+      <div class="mou-card">
+        <div class="mou-head">
+          <div class="mou-acro">ADDA</div>
+          <div class="mou-status plan">PLANNED</div>
+        </div>
+        <div class="mou-full">Abu Dhabi Digital Authority</div>
+        <div class="mou-divider"></div>
+        <div class="mou-unlock-label">WHAT IT WILL UNLOCK</div>
+        <div class="mou-unlock">Data governance frameworks, digital twin integration standards, and access to the TAMM government ecosystem for smart-city readiness.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ INTEGRATIONS ═══════ -->
+<main id="page-tech" class="page">
+  <div class="page-hero">
+    <div class="breadcrumb"><div class="sq"></div> PROGRAMS & TOOLS · IMPLEMENTATION</div>
+    <div class="page-title serif">What we're building Project DNA on</div>
+    <div class="page-subtitle">Project DNA orchestrates existing Modon enterprise tools and proven Microsoft platforms — no rip-and-replace, no new vendor relationships, no migration risk.</div>
+  </div>
+  <div class="content">
+
+    <div class="tech-stack">
+      <div class="tech-layer">
+        <div class="layer-num">LAYER 1</div>
+        <div class="layer-name">MEMORY</div>
+        <div class="layer-desc">Knowledge, documents & search</div>
+      </div>
+      <div class="tech-tools">
+        <div class="tool-card">
+          <div class="tool-name">SharePoint Online</div>
+          <div class="tool-role">Document library, ERs, lessons learned, full-text search</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Aconex</div>
+          <div class="tool-role">Project document control & correspondence (existing)</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Power Apps</div>
+          <div class="tool-role">Canvas app — search, browse, contribute lessons</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">AI Builder</div>
+          <div class="tool-role">Auto-tagging of uploaded ERs and design files</div>
+          <div class="tool-status pending">○ PHASE 2</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tech-stack">
+      <div class="tech-layer">
+        <div class="layer-num">LAYER 2</div>
+        <div class="layer-name">BRAIN</div>
+        <div class="layer-desc">Predictive intelligence & 'authentic Modon' benchmarks</div>
+      </div>
+      <div class="tech-tools">
+        <div class="tool-card">
+          <div class="tool-name">Microsoft Dataverse</div>
+          <div class="tool-role">Projects, risks, benchmarks — relational data store</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Oracle Fusion</div>
+          <div class="tool-role">ERP, finance & procurement (existing data feed)</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Primavera P6</div>
+          <div class="tool-role">Schedule data feed — used for delay prediction</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Power BI</div>
+          <div class="tool-role">Executive control tower & portfolio dashboards</div>
+          <div class="tool-status connected">● CONNECTED</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Azure Machine Learning</div>
+          <div class="tool-role">Risk forecasting models trained on past project outcomes</div>
+          <div class="tool-status pending">○ PHASE 2</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tech-stack">
+      <div class="tech-layer">
+        <div class="layer-num">BUILD</div>
+        <div class="layer-name">PROGRAMS &amp; TOOLS</div>
+        <div class="layer-desc">How we build, deploy, and govern the platform</div>
+      </div>
+      <div class="tech-tools">
+        <div class="tool-card">
+          <div class="tool-name">Power Apps Studio</div>
+          <div class="tool-role">Low-code authoring environment for the canvas app</div>
+          <div class="tool-status connected">● ACTIVE</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Power Automate</div>
+          <div class="tool-role">Approval flows, scheduled forecasts, lesson validation workflow</div>
+          <div class="tool-status connected">● ACTIVE</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">GitHub</div>
+          <div class="tool-role">Source control for app exports, prototype hosting, audit trail</div>
+          <div class="tool-status connected">● ACTIVE</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Microsoft Teams</div>
+          <div class="tool-role">Embedded access, project channels, alert routing</div>
+          <div class="tool-status connected">● ACTIVE</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Microsoft Purview</div>
+          <div class="tool-role">Data governance, PDPL compliance, audit & retention</div>
+          <div class="tool-status connected">● ACTIVE</div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">Power Platform CLI</div>
+          <div class="tool-role">Solution packaging, environment promotion (Dev → Prod)</div>
+          <div class="tool-status pending">○ PHASE 2</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 16px;">
+      <div class="panel-title">WHY THIS STACK</div>
+      <div style="font-size: 13px; color: #444; line-height: 1.6; font-style: italic; font-family: 'Fraunces', serif;">
+        Modon already owns Microsoft 365 E5 licenses, Power Platform, Oracle Fusion, Primavera P6, and Aconex. Project DNA adds zero new vendor relationships in Phase 1 — it's an orchestration layer over what Modon already pays for. AI Builder, Azure ML, and Power Platform CLI activate in Phase 2 only after Phase 1 metrics are met.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 12px;">
+      <div class="panel-title">PHASE 1 INVESTMENT — ~AED 2-4M</div>
+      <div style="font-size: 13px; color: #444; line-height: 1.6; font-family: 'Fraunces', serif;">
+        Mostly internal Maker time over 6 months · SharePoint &amp; Dataverse setup · Power Apps canvas build · Power Automate flows · governance framework. Existing licenses cover the platform — no incremental SaaS spend in Phase 1.
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════ FOOTER ═══════ -->
+<div class="footer-strip">
+  <span>PROJECT DNA  ·  INTERNAL PROTOTYPE  ·  v0.2 — MEGA IDEA</span>
+  <span id="footer-clock"></span>
+</div>
+
+<!-- ═══════ TOAST ═══════ -->
+<div id="toast">
+  <div class="toast-title" id="toast-title">NOTIFICATION</div>
+  <div id="toast-body"></div>
+</div>
+
+<script>
+  function navigate(target) {
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.dataset.page === target));
+    document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + target));
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  document.querySelectorAll('.nav a').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      navigate(link.dataset.page);
+    });
+  });
+
+  let toastTimer;
+  function showToast(title, body) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-title').textContent = title.toUpperCase();
+    document.getElementById('toast-body').textContent = body;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+  }
+
+  const allResults = [
+    { title: "Reem Island Masterplan — ER v3.2", meta: "Approved · 2023 · Design Dept · 142 pages",
+      desc: "Full employer requirements for waterfront mixed-use development. Includes sustainability KPIs and DCR references.",
+      tags: ["Masterplan", "Coastal", "Mixed-use"] },
+    { title: "Hudayriyat Phase 2 — Lessons Learned", meta: "Complete · 2024 · Delivery Dept · 18 lessons",
+      desc: "Key issues and resolutions from Phase 2 delivery, covering contractor coordination, material delays, and approvals.",
+      tags: ["Lessons", "Construction", "HSE"] },
+    { title: "Masdar City — Approved Design Elements", meta: "Reference · 2022 · Design Dept · 24 elements",
+      desc: "Library of approved design elements for sustainable urban blocks, street sections, and public realm typologies.",
+      tags: ["Designs", "Sustainability", "Urban"] },
+    { title: "Saadiyat Cultural District — RFP Template", meta: "Approved · 2023 · Design Dept · 96 pages",
+      desc: "Complete RFP template for cultural and heritage-sensitive masterplan developments. Pre-approved by ADDA.",
+      tags: ["RFP", "Cultural", "Masterplan"] },
+    { title: "Al Jurf — Coastal Resilience Standards", meta: "Reference · 2024 · Infrastructure · 38 pages",
+      desc: "Design standards for coastal resilience, sea-level rise mitigation, and storm surge protection on waterfront projects.",
+      tags: ["Coastal", "Resilience", "Standards"] },
+    { title: "Yas Acres — Community ER v2.1", meta: "Approved · 2023 · Design Dept · 78 pages",
+      desc: "Residential community employer requirements with placemaking, density, and amenity benchmarks.",
+      tags: ["Residential", "Community", "ER"] }
+  ];
+
+  function renderResults(items) {
+    const root = document.getElementById('results');
+    if (!root) return;
+    root.innerHTML = items.map(r => `
+      <div class="result-card" onclick="showToast('${r.title.replace(/'/g, '')}','Opening document in viewer...')">
+        <div class="result-main">
+          <div class="result-title">${r.title}</div>
+          <div class="result-meta">${r.meta}</div>
+          <div class="result-desc">${r.desc}</div>
+        </div>
+        <div class="tags">${r.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    `).join('');
+    document.getElementById('matches-count').textContent = items.length + ' MATCHES FOUND';
+  }
+
+  function filterResults() {
+    const input = document.getElementById('search-input');
+    if (!input) return;
+    const q = input.value.toLowerCase().trim();
+    if (!q) { renderResults(allResults); return; }
+    const words = q.split(/\s+/);
+    const matched = allResults.filter(r => {
+      const hay = (r.title + ' ' + r.desc + ' ' + r.tags.join(' ')).toLowerCase();
+      return words.some(w => hay.includes(w));
+    });
+    renderResults(matched.length ? matched : allResults);
+  }
+  renderResults(allResults);
+
+  function selectScenario(el, msg) {
+    document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    showToast('Scenario updated', msg);
+  }
+
+  function tick() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const t = `${hh}:${mm}:${ss}  ·  ABU DHABI`;
+    const lc = document.getElementById('live-clock');
+    const fc = document.getElementById('footer-clock');
+    if (lc) lc.textContent = t;
+    if (fc) fc.textContent = t;
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
